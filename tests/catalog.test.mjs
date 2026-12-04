@@ -67,14 +67,20 @@ test('all 25 public apps are in the static HTML before JavaScript', () => {
   assert.equal(new Set(snapshot.apps.map(a => a.id)).size, snapshot.apps.length);
   for (const app of snapshot.apps) assert.ok(html.includes(`data-app-id="${app.id}"`));
 });
-test('18 actual websites and four labeled previews render without inflating the website count', () => {
+test('all 22 public websites and tools render once in the main catalog', () => {
   const groups = partitionProjects(projects);
-  assert.equal(groups.website.length,18); assert.equal(groups.preview.length,4);
+  assert.equal(groups.website.length, 22);
+  assert.equal(groups.preview.length, 0);
   assert.equal(groups['app-support'].length,2); assert.equal(groups.newsletter.length,1);
   assert.equal((html.match(/class="project-card"/g) || []).length,22);
-  for (const project of [...groups.website,...groups.preview]) { assert.ok(html.includes(`data-project="${project.id}"`)); assert.doesNotThrow(() => renderProject(project)); }
+  const grid = html.slice(html.indexOf('id="project-grid"'), html.indexOf('id="project-empty"'));
+  for (const project of groups.website) {
+    assert.equal(grid.split(`data-project="${project.id}"`).length - 1, 1);
+    assert.doesNotThrow(() => renderProject(project));
+  }
   for (const id of ['kitchenledger','scrapmetal','dealerops']) assert.ok(!html.includes(`data-project="${id}"`));
-  assert.match(html, /18<span>↗<\/span><\/strong><span>WEBSITES/);
+  assert.match(html, /22<span>↗<\/span><\/strong><span>WEBSITES/);
+  assert.doesNotMatch(html, /Research &amp; what’s next/);
   assert.throws(() => partitionProjects([{id:'bad',kind:'unclassified'}]));
   assert.throws(() => partitionProjects([{id:'bad',kind:'__proto__'}]));
 });

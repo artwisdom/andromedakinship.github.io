@@ -241,7 +241,7 @@
       "monogram": "HF",
       "status": "Prelaunch",
       "featured": false,
-      "kind": "preview"
+      "kind": "website"
     },
     {
       "id": "permitarchive",
@@ -252,18 +252,18 @@
       "monogram": "PA",
       "status": "Source guides",
       "featured": false,
-      "kind": "preview"
+      "kind": "website"
     },
     {
       "id": "ratearchive",
       "name": "The Rate Archive",
       "url": "https://theratearchive.com/",
-      "description": "Research and source guides for tracking U.S. college tuition and mandatory fees over time. Dataset release is in preparation.",
+      "description": "Browse official U.S. college tuition and fee sources and explore the first reviewed historical price series.",
       "category": "Data",
       "monogram": "RA",
-      "status": "Source guides",
+      "status": "Public source index",
       "featured": false,
-      "kind": "preview"
+      "kind": "website"
     },
     {
       "id": "dutymesh",
@@ -274,7 +274,7 @@
       "monogram": "DM",
       "status": "Evidence library",
       "featured": false,
-      "kind": "preview"
+      "kind": "website"
     }
   ]
 }

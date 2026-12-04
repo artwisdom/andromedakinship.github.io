@@ -27,9 +27,9 @@ const cloudAsset = await readFile(resolve(root,STORM_TEXTURE_URL.slice(1)));
 const version = createHash('sha256').update(source + await read('assets/site.css') + await read('favicon.svg') + moduleSource.join('\n')).update(cloudAsset).digest('hex').slice(0, 12);
 const schema = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Andromeda Kinship', url: 'https://andromedakinship.com/', logo: 'https://andromedakinship.com/assets/brand/andromeda-kinship.svg', email: 'info@andromedakinship.com', description: 'An independent studio and family of purposeful apps, useful websites, and source-backed data projects.', founder: { '@type': 'Person', name: 'Michael Dube' }, sameAs: ['https://apps.apple.com/us/developer/michael-dube/id1858655640', 'https://www.etsy.com/shop/AndromedaKinship'] };
 const replacements = {
-  VERSION: version, SCHEMA: json(schema), YEAR: snapshot.verifiedAt.slice(0, 4), PROJECT_COUNT: String(groups.website.length), PREVIEW_COUNT: String(groups.preview.length), APP_COUNT: String(snapshot.apps.length),
+  VERSION: version, SCHEMA: json(schema), YEAR: snapshot.verifiedAt.slice(0, 4), PROJECT_COUNT: String(groups.website.length), APP_COUNT: String(snapshot.apps.length),
   VERIFIED_DATE: new Date(`${snapshot.verifiedAt}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
-  PROJECTS: groups.website.map(renderProject).join('\n'), PREVIEWS: groups.preview.map(renderProject).join('\n'), APPS: sortApps(snapshot.apps).map(renderApp).join('\n'), APP_SNAPSHOT: json(snapshot), PROJECT_SNAPSHOT: json(web)
+  PROJECTS: groups.website.map(renderProject).join('\n'), APPS: sortApps(snapshot.apps).map(renderApp).join('\n'), APP_SNAPSHOT: json(snapshot), PROJECT_SNAPSHOT: json(web)
 };
 const output = source.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => { if (!(key in replacements)) throw new Error(`Unknown placeholder ${key}`); return replacements[key]; });
 const supportPages = renderSupportPages(snapshot, resources, groups['app-support'], version);
