@@ -85,28 +85,25 @@ test('homepage does not label SellCraft policies as the portfolio privacy or ter
   assert.match(html,/<a href="\/support.html">App support &amp; policies<\/a>/);
 });
 
-test('rendering budgets remain bounded and no remote 3D library or tracker is added', async () => {
-  const galaxy=await read('assets/galaxy.js');
-  assert.match(galaxy,/Math.sqrt\(1600000 \/ \(width \* height\)\)/);
-  assert.match(galaxy,/now - lastDraw >= 31/);
-  assert.doesNotMatch(galaxy,/https?:|addEventListener\(['"]wheel/);
-  // Allow softened settlements and three tiny two-tier crowns;
-  // frame rate, pixel fill, draw count, and external dependencies stay unchanged.
-  const bundle=await read('assets/site.bundle.js'); assert.ok(Buffer.byteLength(bundle)<101000);
+test('the portfolio follows the hero without a scroll sequence or 3D renderer', async () => {
+  const html = await read('index.html');
+  const bundle = await read('assets/site.bundle.js');
+  assert.match(html, /<\/section>\s*<section class="projects-section/);
+  assert.doesNotMatch(html, /<canvas|galaxy-journey|storm-clouds/);
+  assert.doesNotMatch(bundle, /createGalaxy|webgl|requestAnimationFrame|storm-clouds/i);
+  assert.ok(Buffer.byteLength(bundle) < 70000);
+  const photo = await readFile(resolve(root, 'assets/m31.jpg'));
+  assert.ok(photo.length < 400000);
+  assert.match(html, /<img src="\/assets\/m31.jpg"/);
 });
 
-test('cloud artwork is a bounded local image included in release cache invalidation', async () => {
-  const data=await readFile(resolve(root,'assets/storm-clouds-v2.jpg'));
-  assert.equal(data.readUInt16BE(0),0xffd8); assert.ok(data.length<600000);
-  let dimensions;
-  for(let offset=2;offset<data.length-9;) {
-    assert.equal(data[offset],0xff); const marker=data[offset+1],size=data.readUInt16BE(offset+2);
-    if(marker===0xc0||marker===0xc2) { dimensions=[data.readUInt16BE(offset+7),data.readUInt16BE(offset+5)]; break; }
-    if(marker===0xda) break; offset+=size+2;
-  }
-  assert.deepEqual(dimensions,[1254,1254]);
-  assert.match(await read('scripts/build.mjs'),/update\(cloudAsset\)/);
-  assert.match(await read('assets/galaxy.js'),/STORM_TEXTURE_URL\+new URL\(import.meta.url\).search/);
+test('sky motion can pause offscreen and at the visitor’s request', async () => {
+  const css = await read('assets/site.css');
+  const site = await read('assets/site.js');
+  assert.match(css, /\.sky-idle \.sky i, \.motion-paused \.sky i \{ animation-play-state: paused/);
+  assert.match(site, /prefers-reduced-motion: reduce/);
+  assert.match(site, /document.hidden \|\| !inView/);
+  assert.match(site, /observer.observe\(hero\)/);
 });
 
 test('all 42 policy titles, wording, dates, and body links match the pre-audit baseline', async () => {

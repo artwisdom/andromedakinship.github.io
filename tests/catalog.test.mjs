@@ -79,7 +79,7 @@ test('all 22 public websites and tools render once in the main catalog', () => {
     assert.doesNotThrow(() => renderProject(project));
   }
   for (const id of ['kitchenledger','scrapmetal','dealerops']) assert.ok(!html.includes(`data-project="${id}"`));
-  assert.match(html, /22<span>↗<\/span><\/strong><span>WEBSITES/);
+  assert.match(html, /id="projects-title">Websites <em>&amp; tools<\/em> <span>22<\/span>/);
   assert.doesNotMatch(html, /Research &amp; what’s next/);
   assert.throws(() => partitionProjects([{id:'bad',kind:'unclassified'}]));
   assert.throws(() => partitionProjects([{id:'bad',kind:'__proto__'}]));

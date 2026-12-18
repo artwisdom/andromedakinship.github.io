@@ -1,5 +1,4 @@
 import { APPLE_LOOKUP, normalizeApps, sortApps, filterRecords, renderApp, renderProject, partitionProjects } from './catalog.js';
-import { createGalaxy, galaxyProgress } from './galaxy.js';
 import { enableAppFlips } from './qr.js';
 
 document.documentElement.classList.add('js');
@@ -13,17 +12,41 @@ let appInteracted = false;
 let pendingApps = null;
 
 function markFreshApps() {
-  $('[data-app-count]').innerHTML = `${apps.length}<span>↗</span>`;
+  $('[data-app-count]').textContent = apps.length;
   $('[data-app-total]').textContent = apps.length;
   $('#app-source').textContent = `Live U.S. App Store ratings · ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Ratings are not download counts.`;
 }
 
 // Controls only appear after their static fallbacks are ready.
 document.querySelectorAll('[data-enhanced]').forEach(element => { element.hidden = false; });
+// Keep the complete lists available without JS. Search and filters always
+// work on the full catalog, even when only the first rows are visible.
+function collectionLimit(grid, limit, label, results) {
+  const button = document.querySelector(`button[aria-controls="${grid.id}"]`);
+  let expanded = false;
+  function sync(total = grid.children.length, filtered = false) {
+    const cards = Array.from(grid.children);
+    button.hidden = filtered || expanded || cards.length <= limit;
+    button.textContent = `Show all ${cards.length} ${label}`;
+    const visible = button.hidden ? cards.length : limit;
+    results.textContent = `${visible} of ${total} ${label}`;
+    cards.forEach((card, index) => { card.hidden = !button.hidden && index >= limit; });
+  }
+  button.addEventListener('click', () => {
+    expanded = true;
+    sync();
+    grid.children[limit].querySelector('a').focus({ preventScroll: true });
+  });
+  sync();
+  return sync;
+}
+const showProjects = collectionLimit($('#project-grid'), 6, 'websites', $('#project-results'));
+const showApps = collectionLimit($('#app-grid'), 8, 'apps', $('#app-results'));
+
 function updateProjects() {
   const projects = filterRecords(websites, $('#project-search').value, category);
   $('#project-grid').innerHTML = projects.map(renderProject).join('');
-  $('#project-results').textContent = `${projects.length} of ${websites.length} websites and tools`;
+  showProjects(websites.length, category !== 'all' || Boolean($('#project-search').value.trim()));
   $('#project-empty').hidden = projects.length > 0;
 }
 document.querySelectorAll('.filters button').forEach(button => button.addEventListener('click', () => {
@@ -38,7 +61,7 @@ function updateApps() {
   const order = $('#app-sort').value;
   const filtered = sortApps(filterRecords(apps, $('#app-search').value), order);
   $('#app-grid').innerHTML = filtered.map(renderApp).join('');
-  $('#app-results').textContent = `${filtered.length} of ${apps.length} apps`;
+  showApps(apps.length, Boolean($('#app-search').value.trim()));
   $('#app-empty').hidden = filtered.length > 0;
   $('#ranking-note').textContent = order === 'newest' ? 'Ordered by original U.S. App Store release date, newest first.' : order === 'rating' ? 'Ordered by average U.S. App Store rating. Unrated apps appear last.' : 'Popularity = number of U.S. App Store ratings. Ties show newer releases first.';
 }
@@ -68,7 +91,7 @@ const nav = $('#main-nav');
 menu.hidden = false;
 function setMenu(open, returnFocus = false) {
   menu.setAttribute('aria-expanded', String(open)); nav.classList.toggle('is-open', open); document.body.classList.toggle('menu-open', open);
-  document.querySelectorAll('main, .site-footer, .scene-control').forEach(element => { element.inert = open; });
+  document.querySelectorAll('main, .site-footer').forEach(element => { element.inert = open; });
   if (returnFocus) menu.focus();
 }
 menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
@@ -87,54 +110,39 @@ matchMedia('(min-width: 721px)').addEventListener('change', event => { if (event
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = motionPreference.matches;
 try { paused ||= localStorage.getItem('andromeda.motion') === 'paused'; } catch { /* Storage may be blocked. */ }
-let galaxy = null;
-try { galaxy = createGalaxy($('#galaxy'), { reducedMotion: motionPreference.matches, paused }); } catch { /* Static galaxy remains. */ }
+const hero = $('.hero');
 const motionButtons = [$('#motion-toggle'), $('#scene-toggle')];
 function syncMotion() {
-  document.body.classList.toggle('motion-paused', paused);
   document.documentElement.classList.toggle('motion-paused', paused);
+  const label = paused ? 'Resume animation' : 'Pause animation';
   for (const button of motionButtons) {
-    button.hidden = !galaxy?.available;
-    button.setAttribute('aria-pressed', String(paused));
-    button.setAttribute('aria-label', paused ? 'Resume galaxy animation' : 'Pause galaxy animation');
+    button.hidden = false;
+    button.setAttribute('aria-label', label);
+    button.title = label;
   }
-  $('#motion-toggle').innerHTML = paused ? 'Resume motion <span aria-hidden="true">▷</span>' : 'Pause motion <span aria-hidden="true">Ⅱ</span>';
-  $('.scene-control-icon').textContent = paused ? '▷' : 'Ⅱ';
-  $('.scene-control-text').textContent = paused ? 'Resume motion' : 'Pause motion';
-  $('#galaxy-hint').textContent = galaxy?.available && !paused && matchMedia('(pointer: fine)').matches ? 'MOVE TO EXPLORE.\nSCROLL TO GO DEEPER.' : 'THE NEXT IDEA\nIS OUT THERE.';
-  $('.journey-art-note').textContent = !galaxy?.available ? 'A still view of Andromeda. The collection is ready to explore.' : paused ? 'A still moment in our universe. Resume motion whenever you like.' : matchMedia('(pointer: fine)').matches ? 'Scroll to travel · Move your pointer to look around · Pause anytime.' : 'Scroll to travel through the galaxy. Pause anytime.';
-  galaxy?.setMotion({ paused, reducedMotion: motionPreference.matches && paused });
+  $('#motion-toggle').textContent = label;
 }
 motionButtons.forEach(button => button.addEventListener('click', () => {
   paused = !paused;
   try { localStorage.setItem('andromeda.motion', paused ? 'paused' : 'playing'); } catch { /* Preference is optional. */ }
   syncMotion();
 }));
-motionPreference.addEventListener('change', event => { paused = event.matches; syncMotion(); sceneEnd = $('#introduction').offsetTop; onScroll(); });
+motionPreference.addEventListener('change', event => {
+  if (event.matches) paused = true;
+  syncMotion();
+});
 syncMotion();
-$('#galaxy').addEventListener('webglcontextlost', syncMotion);
 
-let scrollFrame = 0;
-let sceneEnd = $('#introduction').offsetTop;
-let journeyPhase = '';
-function onScroll() {
-  scrollFrame = 0;
-  const y = scrollY;
-  $('.site-header').classList.toggle('is-scrolled', y > 72);
-  const height = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  document.documentElement.style.setProperty('--reading-progress', String(Math.min(1, y / height)));
-  const progress = galaxyProgress(y,sceneEnd,innerHeight);
-  document.documentElement.style.setProperty('--universe-opacity', String(Math.max(.06, 1 - Math.max(0, y - sceneEnd + innerHeight * .4) / (innerHeight * .8))));
-  document.documentElement.style.setProperty('--journey-progress', String(progress));
-  document.documentElement.style.setProperty('--scene-open', String(Math.min(1, y / Math.max(1, innerHeight * .75))));
-  const phase = progress < .24 ? '01 / THE WIDER VIEW' : progress < .52 ? '02 / THROUGH THE SPIRAL' : progress < .82 ? '03 / A STAR WITHIN REACH' : '04 / A WORLD UP CLOSE';
-  if (phase !== journeyPhase) { $('#journey-phase').textContent = phase; journeyPhase = phase; }
-  $('#scene-toggle').classList.toggle('at-content', y > sceneEnd);
-  galaxy?.update(y, sceneEnd);
+let inView = true;
+function updateSky() {
+  hero.classList.toggle('sky-idle', document.hidden || !inView);
 }
-window.addEventListener('scroll', () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(onScroll); }, { passive: true });
-window.addEventListener('resize', () => { sceneEnd = $('#introduction').offsetTop; onScroll(); }, { passive: true });
-if (matchMedia('(pointer: fine)').matches) window.addEventListener('pointermove', event => { galaxy?.pointer((event.clientX / innerWidth - .5) * 2, (.5 - event.clientY / innerHeight) * 2); }, { passive: true });
-window.addEventListener('pagehide', () => galaxy?.setMotion({ paused: true }));
-window.addEventListener('pageshow', () => { syncMotion(); onScroll(); });
-onScroll();
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    updateSky();
+  });
+  observer.observe(hero);
+}
+document.addEventListener('visibilitychange', updateSky);
+updateSky();
